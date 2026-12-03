@@ -196,6 +196,15 @@ const btnVideoNext = document.getElementById('btn-video-next');
 let indiceVideoAtual = 0;
 let cacheVideosAdmin = [];
 
+function prepararVideoParaSlide(slide) {
+  if (!slide) return;
+  const video = slide.querySelector('video');
+  if (video && video.getAttribute('preload') === 'none') {
+    video.setAttribute('preload', 'metadata');
+    video.load();
+  }
+}
+
 function atualizarCarrosselVideos(novoIndice) {
   const slidesVideos = document.querySelectorAll('.slide-video');
   const indicadoresVideos = document.querySelectorAll('.indicador');
@@ -230,6 +239,10 @@ function atualizarCarrosselVideos(novoIndice) {
     dot.classList.toggle('ativo', ativo);
     dot.setAttribute('aria-selected', String(ativo));
   });
+
+  prepararVideoParaSlide(slidesVideos[indiceVideoAtual]);
+  const proximoIndice = (indiceVideoAtual + 1) % slidesVideos.length;
+  prepararVideoParaSlide(slidesVideos[proximoIndice]);
 }
 
 function vincularEventosCarrossel() {
@@ -725,7 +738,7 @@ async function carregarPecasDoSupabase() {
       <article class="card-peca" data-categoria="${escaparHtml(peca.categoria || 'todas')}">
         <div class="card-peca-img-box">
           ${badgeHtml}
-          <img src="${escaparHtml(peca.imagem_url)}" alt="${escaparHtml(peca.titulo)}" loading="lazy">
+          <img src="${escaparHtml(peca.imagem_url)}" alt="${escaparHtml(peca.titulo)}" loading="lazy" decoding="async">
         </div>
         <div class="card-peca-corpo">
           <div class="card-peca-meta">
@@ -793,6 +806,7 @@ async function carregarVideosDoSupabase() {
 
   trilhoVideos.innerHTML = data.map((vid, idx) => {
     const ativo = idx === 0;
+    const preloadAttr = idx === 0 ? 'metadata' : 'none';
     const tagAutomatica = idx === 0 ? 'Remessa Atual' : 'Coleção Anterior';
     const padrao = textosPadraoPorOrdem[vid.ordem] || {};
     const tituloFinal = (vid.titulo && vid.titulo.trim()) || padrao.titulo || 'Catálogo Seja Diva';
@@ -801,7 +815,7 @@ async function carregarVideosDoSupabase() {
     return `
       <article class="slide-video${ativo ? ' ativo' : ''}" aria-hidden="${String(!ativo)}">
         <div class="video-moldura">
-          <video controls playsinline preload="metadata" poster="${capaLogoSejaDiva}">
+          <video controls playsinline preload="${preloadAttr}" poster="${capaLogoSejaDiva}">
             <source src="${escaparHtml(vid.video_url)}" type="video/mp4">
             Seu navegador não suporta a reprodução de vídeos.
           </video>
@@ -831,6 +845,11 @@ async function carregarVideosDoSupabase() {
   vincularEventosCarrossel();
   vincularEventosVideosAdmin();
   renderizarControlesAdminEmTela();
+
+  const slidesAtualizados = document.querySelectorAll('.slide-video');
+  if (slidesAtualizados.length > 1) {
+    prepararVideoParaSlide(slidesAtualizados[1]);
+  }
 }
 
 carregarPecasDoSupabase();
